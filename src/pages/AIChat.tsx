@@ -46,6 +46,7 @@ import {
   getSessionType,
 } from '../components/ui/chat-history';
 import { cn } from '@/lib/utils';
+import { IS_DEMO, mockChatResponse } from '@/lib/demoMode';
 
 // Lazy load map component to reduce initial bundle size (Issue 13A)
 const BlitzMapCard = lazy(() => import('@/components/map/BlitzMapCard').then(m => ({ default: m.BlitzMapCard })));
@@ -386,19 +387,27 @@ export default function AIChat() {
         localStorage.setItem('friendly_entity_id', entityId);
       }
 
-      const response = await fetch(`${BLITZ_API_BASE}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: messageText,
-          conversation_history: conversationHistory,
-          model: selectedModel,
-          web_search: webSearchEnabled,
-          entity_id: entityId,
-        }),
-      });
-      if (!response.ok) throw new Error('Failed');
-      const data = await response.json();
+      let data: { message: string; agent: string; session_id?: string; stream_url?: string; sources?: Array<{ href: string; title: string; description?: string }>; _mockBlitzBusinesses?: Array<{ business: string; phone?: string; address?: string; latitude?: number; longitude?: number; status: 'complete' | 'no_answer' | 'busy' | 'failed'; result?: string }> };
+
+      if (IS_DEMO) {
+        // Demo mode: use mock responses when no backend is configured
+        const mock = await mockChatResponse(messageText);
+        data = mock;
+      } else {
+        const response = await fetch(`${BLITZ_API_BASE}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: messageText,
+            conversation_history: conversationHistory,
+            model: selectedModel,
+            web_search: webSearchEnabled,
+            entity_id: entityId,
+          }),
+        });
+        if (!response.ok) throw new Error('Failed');
+        data = await response.json();
+      }
 
       setMessages((prev) =>
         prev.map((msg) =>
@@ -409,29 +418,87 @@ export default function AIChat() {
             sessionId: data.session_id,
             isThinking: false,
             thinkingTime: 2,
-            callStatuses: data.agent === 'blitz' ? [] : undefined,
+            callStatuses: data.agent === 'blitz' ? (data._mockBlitzBusinesses || []) : undefined,
             sources: data.sources || undefined,
           }
         )
       );
 
       if (data.agent === 'blitz' && data.session_id) {
-        setActiveSessionId(data.session_id);
-        setActiveMessageId(thinkingMessageId);
-        // Update session type to blitz
-        if (chatHistory.currentSessionId) {
-          chatHistory.updateSession(chatHistory.currentSessionId, { type: 'blitz' });
+        if (IS_DEMO && data._mockBlitzBusinesses) {
+          // In demo mode, simulate a blitz run with mock data — no SSE needed
+          const businesses = data._mockBlitzBusinesses;
+          // Show searching state, then after a delay simulate call results
+          setTimeout(() => {
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id !== thinkingMessageId ? msg : {
+                  ...msg,
+                  content: `Found ${businesses.length} businesses. Making calls now...`,
+                  callStatuses: businesses.map(b => ({ ...b, status: 'ringing' as const })),
+                }
+              )
+            );
+          }, 1200);
+          setTimeout(() => {
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id !== thinkingMessageId ? msg : {
+                  ...msg,
+                  content: "Here's what I got! Pimlico Plumbers and City Plumbing both answered — Pimlico quoted £180 and City quoted £150. City Plumbing Services is your best bet for tomorrow morning. Want me to call them back and confirm the booking? 📞",
+                  callStatuses: businesses,
+                }
+              )
+            );
+            setIsLoading(false);
+          }, 4000);
+        } else {
+          setActiveSessionId(data.session_id);
+          setActiveMessageId(thinkingMessageId);
+          // Update session type to blitz
+          if (chatHistory.currentSessionId) {
+            chatHistory.updateSession(chatHistory.currentSessionId, { type: 'blitz' });
+          }
         }
       } else if (data.agent === 'build' && data.session_id) {
-        setActiveBuildSessionId(data.session_id);
-        setActiveBuildMessageId(thinkingMessageId);
-        // Update session type to build
-        if (chatHistory.currentSessionId) {
-          chatHistory.updateSession(chatHistory.currentSessionId, { type: 'build' });
+        if (IS_DEMO) {
+          // Simulate a build in demo mode
+          setTimeout(() => {
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id !== thinkingMessageId ? msg : {
+                  ...msg,
+                  content: "✅ Your site is ready! In a live environment, VibeCoder would have built and deployed a real website for you. Connect the backend to see the full experience.",
+                }
+              )
+            );
+            setIsLoading(false);
+          }, 3000);
+        } else {
+          setActiveBuildSessionId(data.session_id);
+          setActiveBuildMessageId(thinkingMessageId);
+          // Update session type to build
+          if (chatHistory.currentSessionId) {
+            chatHistory.updateSession(chatHistory.currentSessionId, { type: 'build' });
+          }
         }
       } else if (data.agent === 'inbox' && data.session_id) {
-        setActiveInboxSessionId(data.session_id);
-        setActiveInboxMessageId(thinkingMessageId);
+        if (IS_DEMO) {
+          setTimeout(() => {
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id !== thinkingMessageId ? msg : {
+                  ...msg,
+                  content: "📧 Demo mode: In a live environment, I'd connect to your Gmail via Composio and summarise your inbox. Connect the backend to try it for real!",
+                }
+              )
+            );
+            setIsLoading(false);
+          }, 1500);
+        } else {
+          setActiveInboxSessionId(data.session_id);
+          setActiveInboxMessageId(thinkingMessageId);
+        }
       } else if (data.agent === 'call_friend' && data.session_id && data.stream_url) {
         setActiveCallFriendSessionId(data.session_id);
         setActiveCallFriendMessageId(thinkingMessageId);
@@ -522,6 +589,14 @@ export default function AIChat() {
 
       {/* Chat Area */}
       <main className="flex-1 min-h-0 overflow-y-auto flex flex-col relative">
+        {/* Demo mode banner */}
+        {IS_DEMO && (
+          <div className="sticky top-0 z-10 bg-muted/80 backdrop-blur-sm border-b border-border px-4 py-1.5 text-center">
+            <span className="text-xs text-muted-foreground">
+              🎭 <strong>Demo mode</strong> — no backend connected. Set <code className="bg-muted px-1 rounded text-xs">VITE_BLITZ_API_BASE</code> to use a live backend.
+            </span>
+          </div>
+        )}
         <div className="flex-1 px-8 md:px-20 lg:px-36 py-12 flex flex-col">
 
           {/* Welcome State */}
