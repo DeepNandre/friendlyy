@@ -1,13 +1,56 @@
 import { useState } from "react";
+import { Phone, FileText, Mail, Database, Calendar, Search, Sparkles } from "lucide-react";
 
 const tabs = [
-  { label: "Meeting prep", image: "https://cdn.prod.website-files.com/66563d83090173fa830e5776/688a3b4c439cf7111aa91545_hero-meeting-prep.avif" },
-  { label: "Note-taking", image: "https://cdn.prod.website-files.com/66563d83090173fa830e5776/688a3b4cfa14d8675cbe965b_hero-note-taking.avif" },
-  { label: "Follow-ups", image: "https://cdn.prod.website-files.com/66563d83090173fa830e5776/688a3b4bbef70d6309ad00fb_hero-follow-ups.avif" },
-  { label: "Data entry", image: "https://cdn.prod.website-files.com/66563d83090173fa830e5776/688a3b4c1aa8f027a61922ed_hero-data-entry.avif" },
-  { label: "Scheduling", image: "https://cdn.prod.website-files.com/66563d83090173fa830e5776/688a3b4bdb72b8cad5680061_hero-scheduling.avif" },
-  { label: "Search", image: "https://cdn.prod.website-files.com/66563d83090173fa830e5776/688a3b4c450a52a43e507bcb_hero-search.avif" },
-  { label: "And more...", image: "https://cdn.prod.website-files.com/66563d83090173fa830e5776/688a3b4be906661f4dee1416_hero-and-more.avif" },
+  {
+    label: "Phone calls",
+    icon: Phone,
+    headline: "Friendly calls businesses for you",
+    subline: "Get quotes, check availability, cancel subscriptions — all without picking up the phone.",
+    accent: "hsl(var(--primary))",
+  },
+  {
+    label: "Note-taking",
+    icon: FileText,
+    headline: "Never lose a meeting note again",
+    subline: "Friendly listens, summarises and files your meeting notes automatically.",
+    accent: "hsl(var(--accent))",
+  },
+  {
+    label: "Follow-ups",
+    icon: Mail,
+    headline: "Every follow-up, sent on time",
+    subline: "Friendly drafts and sends follow-up emails so nothing falls through the cracks.",
+    accent: "hsl(var(--primary))",
+  },
+  {
+    label: "Data entry",
+    icon: Database,
+    headline: "Say goodbye to copy-paste",
+    subline: "Friendly fills in forms and enters data on your behalf — accurately, instantly.",
+    accent: "hsl(var(--accent))",
+  },
+  {
+    label: "Scheduling",
+    icon: Calendar,
+    headline: "Your calendar, handled",
+    subline: "Friendly finds a time, books it in and sends the invites — all in one message.",
+    accent: "hsl(var(--primary))",
+  },
+  {
+    label: "Search",
+    icon: Search,
+    headline: "Research done in seconds",
+    subline: "Ask Friendly to find the best options. It searches, compares and reports back.",
+    accent: "hsl(var(--accent))",
+  },
+  {
+    label: "And more…",
+    icon: Sparkles,
+    headline: "Whatever you need done",
+    subline: "If it involves a phone call, email or form — Friendly can handle it.",
+    accent: "hsl(var(--primary))",
+  },
 ];
 
 const HeroSection = () => {
@@ -40,15 +83,38 @@ const HeroSection = () => {
           ))}
         </div>
 
-        {/* Hero Image */}
-        <div className="w-full overflow-hidden">
-          <img
-            src={tabs[activeTab].image}
-            alt={tabs[activeTab].label}
-            className="w-full object-cover animate-slide-up"
-            key={activeTab}
-          />
-        </div>
+        {/* Hero Feature Card */}
+        {(() => {
+          const tab = tabs[activeTab];
+          const Icon = tab.icon;
+          return (
+            <div
+              key={activeTab}
+              className="w-full rounded-b-2xl border border-border bg-card overflow-hidden animate-slide-up"
+              style={{ minHeight: "320px" }}
+            >
+              <div className="flex flex-col items-center justify-center gap-6 px-8 py-16 h-full">
+                <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-accent">
+                  <Icon size={28} className="text-foreground" />
+                </div>
+                <div className="text-center max-w-lg">
+                  <h2 className="font-serif text-3xl md:text-4xl font-normal text-foreground mb-3">
+                    {tab.headline}
+                  </h2>
+                  <p className="font-sans text-base text-muted-foreground">
+                    {tab.subline}
+                  </p>
+                </div>
+                <a
+                  href="/chat"
+                  className="mt-2 px-6 py-2.5 rounded-full bg-foreground text-background text-sm font-semibold font-sans hover:opacity-80 transition-opacity"
+                >
+                  Try it now →
+                </a>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* CTAs */}

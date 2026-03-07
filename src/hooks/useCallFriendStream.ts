@@ -139,7 +139,8 @@ export function useCallFriendStream(sessionId: string | null) {
     });
 
     eventSource.addEventListener('error', (event) => {
-      const data = JSON.parse(event.data);
+      const msgEvent = event as MessageEvent;
+      const data = JSON.parse(msgEvent.data);
       setState((prev) => ({
         ...prev,
         phase: 'failed',
