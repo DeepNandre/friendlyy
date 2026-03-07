@@ -589,6 +589,14 @@ export default function AIChat() {
 
       {/* Chat Area */}
       <main className="flex-1 min-h-0 overflow-y-auto flex flex-col relative">
+        {/* Demo mode banner */}
+        {IS_DEMO && (
+          <div className="sticky top-0 z-10 bg-muted/80 backdrop-blur-sm border-b border-border px-4 py-1.5 text-center">
+            <span className="text-xs text-muted-foreground">
+              🎭 <strong>Demo mode</strong> — no backend connected. Set <code className="bg-muted px-1 rounded text-xs">VITE_BLITZ_API_BASE</code> to use a live backend.
+            </span>
+          </div>
+        )}
         <div className="flex-1 px-8 md:px-20 lg:px-36 py-12 flex flex-col">
 
           {/* Welcome State */}
