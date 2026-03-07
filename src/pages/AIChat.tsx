@@ -46,6 +46,7 @@ import {
   getSessionType,
 } from '../components/ui/chat-history';
 import { cn } from '@/lib/utils';
+import { IS_DEMO, mockChatResponse } from '@/lib/demoMode';
 
 // Lazy load map component to reduce initial bundle size (Issue 13A)
 const BlitzMapCard = lazy(() => import('@/components/map/BlitzMapCard').then(m => ({ default: m.BlitzMapCard })));
